@@ -30,7 +30,3 @@ If something cannot be applied automatically, the issue stays open and a maintai
 - The home page has a 3D carousel of game cases (Three.js).
 - Games come from a Steam curator list that is synced into a JSON file every day. Community submissions, maintainer edits and removals are small JSON files layered on top, so a sync never undoes them.
 - AI use comes from the game's AI disclosure on its Steam page and from what the submitter answered on the form.
-
-## Maintainers
-
-The workflow needs a repository secret named `WEBSITE_REPO_TOKEN`: a token with write access to the private website repo. `DEPLOY_HOOK_URL` is optional and only needed when the host does not deploy on push. The labels `approved`, `submission`, `edit-request` and `removal-request` must exist.
