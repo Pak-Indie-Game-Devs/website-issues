@@ -1,6 +1,6 @@
 # Pak Indie Game Devs: requests
 
-This is where you ask for changes to the [Pak Indie Game Devs](https://pigd.example) game index. Nothing is built here. It only holds the request forms.
+This is where you ask for changes to the [Pak Indie Game Devs](https://pigd.pages.dev/) game index. Nothing is built here. It only holds the request forms.
 
 The website's own repository is **private**. Requests opened and approved here are applied to it automatically.
 
