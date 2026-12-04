@@ -1,0 +1,73 @@
+name: Remove a game
+description: Ask for a game to be taken out of the index
+title: "[Remove] "
+labels: ["removal-request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this to ask for a game to be removed from the index. A maintainer checks every request by hand. If you are not the developer, or the game is not listed by mistake, say so and add a link we can check.
+
+  - type: input
+    id: game
+    attributes:
+      label: Game name
+      placeholder: Barely a Driver
+    validations:
+      required: true
+
+  - type: input
+    id: store
+    attributes:
+      label: Store link
+      description: The Steam store link of the game as listed.
+      placeholder: https://store.steampowered.com/app/480/
+    validations:
+      required: true
+
+  - type: dropdown
+    id: reason
+    attributes:
+      label: Why should it be removed?
+      options:
+        - It is not connected to Pakistan
+        - It is not a real game or is spam
+        - It is mostly AI generated and misleading
+        - The developer asks for it to be removed
+        - It was listed by mistake
+        - It was taken down from Steam
+        - Something else
+    validations:
+      required: true
+
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: Anything that helps us check, such as a link to the developer's site or a post.
+    validations:
+      required: false
+
+  - type: dropdown
+    id: relation
+    attributes:
+      label: Your relation to the game
+      options:
+        - I made it
+        - I worked on it
+        - I am the developer's representative
+        - I am a player
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Before you send
+      options:
+        - label: I checked that the game is still listed on the site
+          required: true
+        - label: This is true to the best of my knowledge
+          required: true
+        - label: I understand a maintainer decides, and may ask for proof
+          required: true

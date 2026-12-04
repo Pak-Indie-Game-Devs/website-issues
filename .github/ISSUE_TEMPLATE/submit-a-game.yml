@@ -1,0 +1,121 @@
+name: Submit a game
+description: Suggest a Pakistani game for the index
+title: "[Game] "
+labels: ["submission"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for submitting. A maintainer reviews every entry by hand before it goes up. Lying on any part will instantly disqualify the entry.
+
+  - type: input
+    id: game
+    attributes:
+      label: Game name
+      placeholder: Barely a Driver
+    validations:
+      required: true
+
+  - type: input
+    id: store
+    attributes:
+      label: Store link
+      description: A Steam store link. itch.io links are not being accepted at this time.
+      placeholder: https://store.steampowered.com/app/480/
+    validations:
+      required: true
+
+  - type: input
+    id: studio
+    attributes:
+      label: Studio or developer
+      placeholder: Silver Demon Studios
+    validations:
+      required: true
+
+  - type: dropdown
+    id: relation
+    attributes:
+      label: Your relation to the game
+      options:
+        - I made it
+        - I worked on it
+        - I am submitting on behalf of the developer
+        - I am a player suggesting it
+    validations:
+      required: true
+
+  - type: dropdown
+    id: connection
+    attributes:
+      label: How is this game connected to Pakistan?
+      options:
+        - Entirely made in Pakistan
+        - Has a Pakistani developer working on it
+    validations:
+      required: true
+
+  - type: dropdown
+    id: status
+    attributes:
+      label: Where is the game right now?
+      options:
+        - Out on Steam
+        - Coming soon on Steam
+        - Demo or playtest only
+    validations:
+      required: true
+
+  - type: dropdown
+    id: team
+    attributes:
+      label: How big is the team?
+      options:
+        - Solo developer
+        - 2 to 5 people
+        - 6 to 15 people
+        - More than 15 people
+    validations:
+      required: false
+
+  - type: dropdown
+    id: ai-disclosure
+    attributes:
+      label: Does this game contains any use of AI?
+      description: Pick the closest answer and add details below. Be honest, undisclosed AI use found later gets tagged anyway.
+      options:
+        - No AI was Used
+        - AI Assisted Coding
+        - Fully Vibe Coded
+        - Image/Video/Audio/Assets Generation
+    validations:
+      required: true
+
+  - type: textarea
+    id: ai-details
+    attributes:
+      label: What was AI used for?
+      description: Only if you did not pick "No AI was Used". Say which parts, such as voice, art, code or text.
+      placeholder: "AI voice for the narrator, everything else is hand made"
+    validations:
+      required: false
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else we should know?
+      description: Optional. Links to the developer's page or press are the most useful.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Before you send
+      options:
+        - label: The Steam link works and points to this game
+          required: true
+        - label: What I wrote is true, including the AI answer
+          required: true
+        - label: I understand a maintainer decides and may ask for proof
+          required: true

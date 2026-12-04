@@ -1,0 +1,168 @@
+name: Apply approved request
+
+# Issues are opened here, in the public repo. The website's code lives in a private repo.
+# When a maintainer adds the `approved` label, this workflow checks the private repo out,
+# applies the request to its data files, pushes to its main branch and closes the issue.
+on:
+  issues:
+    types: [labeled]
+
+concurrency:
+  group: apply-approved
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  apply:
+    # Only people who can label issues (triage access or above) can trigger this.
+    if: >-
+      github.event.label.name == 'approved' && (
+        contains(github.event.issue.labels.*.name, 'submission') ||
+        contains(github.event.issue.labels.*.name, 'edit-request') ||
+        contains(github.event.issue.labels.*.name, 'removal-request')
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SITE_REPO: Pak-Indie-Game-Devs/website
+    steps:
+      - name: Check out the private website repo
+        uses: actions/checkout@v5
+        with:
+          repository: ${{ env.SITE_REPO }}
+          token: ${{ secrets.WEBSITE_REPO_TOKEN }}
+          ref: main
+          path: site
+
+      - name: Set up Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+
+      - name: Install dependencies
+        working-directory: site
+        run: bun install --frozen-lockfile
+
+      - name: Add the submitted game
+        id: add
+        if: contains(github.event.issue.labels.*.name, 'submission')
+        working-directory: site
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: |
+          # The issue body is untrusted text. It only ever travels through env vars
+          # and is read by the scripts, never pasted into a shell command.
+          set +e
+          LINK=$(bun scripts/extract-submission.ts)
+          STATUS=$?
+          if [ "$STATUS" != "0" ]; then
+            echo "code=1" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+          export CONNECTION=$(bun scripts/extract-submission.ts connection)
+          export AI_DECLARED=$(bun scripts/extract-submission.ts ai)
+          bun run add:game "$LINK"
+          CODE=$?
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          if [ "$CODE" = "1" ]; then
+            exit 1
+          fi
+
+      - name: Apply the edit or removal
+        id: apply
+        if: contains(github.event.issue.labels.*.name, 'edit-request') || contains(github.event.issue.labels.*.name, 'removal-request')
+        working-directory: site
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          KIND: ${{ contains(github.event.issue.labels.*.name, 'removal-request') && 'remove' || 'edit' }}
+        run: |
+          set +e
+          bun scripts/apply-request.ts "$KIND" > "$RUNNER_TEMP/applied.md" 2> "$RUNNER_TEMP/applied.err"
+          CODE=$?
+          set -e
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          cat "$RUNNER_TEMP/applied.md" "$RUNNER_TEMP/applied.err"
+          if [ "$CODE" = "1" ]; then
+            exit 1
+          fi
+
+      - name: Verify the site still builds
+        if: steps.add.outputs.code == '0' || steps.apply.outputs.code == '0'
+        working-directory: site
+        run: bun run build
+
+      - name: Push the change to the private repo
+        id: commit
+        if: steps.add.outputs.code == '0' || steps.apply.outputs.code == '0'
+        working-directory: site
+        run: |
+          if git diff --quiet -- data/submitted-games.json data/overrides.json data/removed.json; then
+            echo "No change to commit."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/submitted-games.json data/overrides.json data/removed.json
+          git commit -m "Apply approved request ${{ github.repository }}#${{ github.event.issue.number }}"
+
+          # The daily sync in the private repo can push at the same time, so retry on a race.
+          for attempt in 1 2 3; do
+            git pull --rebase origin main && git push origin HEAD:main && break
+            echo "Push attempt $attempt failed, retrying"
+            sleep 5
+          done
+          git diff --quiet origin/main HEAD || { echo "Push did not land"; exit 1; }
+
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Ping the deploy hook
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          DEPLOY_HOOK_URL: ${{ secrets.DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$DEPLOY_HOOK_URL" ]; then
+            echo "DEPLOY_HOOK_URL is not set. Hosts that deploy on push need nothing here."
+            exit 0
+          fi
+          curl -fsS -X POST "$DEPLOY_HOOK_URL"
+
+      - name: Report the outcome on the issue
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+          ADD_CODE: ${{ steps.add.outputs.code }}
+          APPLY_CODE: ${{ steps.apply.outputs.code }}
+        run: |
+          DONE=false
+          if [ -n "$ADD_CODE" ]; then
+            if [ "$ADD_CODE" = "0" ]; then
+              BODY="Added to the index. It appears once the deploy finishes."; DONE=true
+            elif [ "$ADD_CODE" = "2" ]; then
+              BODY="Already in the index, so nothing changed."; DONE=true
+            else
+              BODY="Not added automatically. A maintainer needs to check this one; the workflow run has the reason."
+            fi
+          elif [ "$APPLY_CODE" = "0" ]; then
+            BODY=$(printf 'Applied. It appears once the deploy finishes.\n\n%s' "$(cat "$RUNNER_TEMP/applied.md")"); DONE=true
+          elif [ "$APPLY_CODE" = "2" ]; then
+            BODY="Nothing to change. $(cat "$RUNNER_TEMP/applied.err")"; DONE=true
+          else
+            BODY="Not applied automatically. A maintainer needs to check this one; the workflow run has the reason."
+          fi
+
+          gh issue comment "$NUMBER" --repo "$REPO" --body "$BODY"
+          if [ "$DONE" = "true" ]; then
+            gh issue close "$NUMBER" --repo "$REPO" --reason completed
+          fi

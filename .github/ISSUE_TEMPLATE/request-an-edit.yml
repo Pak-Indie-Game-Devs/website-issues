@@ -1,0 +1,131 @@
+name: Request an edit
+description: Ask for a correction to a game that is already in the index
+title: "[Edit] "
+labels: ["edit-request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this to fix something about a game that is already listed. Fill in only the fields that should change and leave the rest empty. A maintainer checks every request by hand, and when they approve it the changes go live automatically. Details that do not match the Steam page or cannot be backed up will not be changed.
+
+  - type: input
+    id: game
+    attributes:
+      label: Game name
+      placeholder: Barely a Driver
+    validations:
+      required: true
+
+  - type: input
+    id: store
+    attributes:
+      label: Store link
+      description: The Steam store link of the game as listed.
+      placeholder: https://store.steampowered.com/app/480/
+    validations:
+      required: true
+
+  - type: dropdown
+    id: relation
+    attributes:
+      label: Your relation to the game
+      options:
+        - I made it
+        - I worked on it
+        - I am the developer's representative
+        - I am a player
+    validations:
+      required: true
+
+  - type: input
+    id: title
+    attributes:
+      label: New title
+      description: Leave empty to keep the current one.
+    validations:
+      required: false
+
+  - type: input
+    id: studio
+    attributes:
+      label: New studio or developer
+      description: Separate several names with commas. Leave empty to keep the current one.
+      placeholder: Silver Demon Studios
+    validations:
+      required: false
+
+  - type: textarea
+    id: description
+    attributes:
+      label: New description
+      description: A short description, a sentence or two. Leave empty to keep the current one.
+    validations:
+      required: false
+
+  - type: input
+    id: release
+    attributes:
+      label: New release date
+      description: Leave empty to keep the current one.
+      placeholder: 12 Mar 2026
+    validations:
+      required: false
+
+  - type: input
+    id: genres
+    attributes:
+      label: New genres
+      description: Separate with commas, up to six. Leave empty to keep the current ones.
+      placeholder: Action, Indie
+    validations:
+      required: false
+
+  - type: dropdown
+    id: connection
+    attributes:
+      label: Connection to Pakistan, if that should change
+      options:
+        - Entirely made in Pakistan
+        - Has a Pakistani developer working on it
+    validations:
+      required: false
+
+  - type: dropdown
+    id: ai-use
+    attributes:
+      label: AI use, if that should change
+      options:
+        - It uses AI but does not say so
+        - AI Assisted Coding
+        - Fully Vibe Coded
+        - Image/Video/Assets Generation
+        - AI voice or music
+        - The AI tag is wrong, no AI was used
+    validations:
+      required: false
+
+  - type: textarea
+    id: ai-evidence
+    attributes:
+      label: What did you see?
+      description: For an AI report, say what points to AI and where, such as a screenshot or the store page. This text is shown when someone hovers the AI tag.
+    validations:
+      required: false
+
+  - type: textarea
+    id: proof
+    attributes:
+      label: Why, and where can we check it?
+      description: A link helps most, such as the Steam page, the developer's site or a post. Cover art changes and anything else not listed above are done by hand, describe them here.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Before you send
+      options:
+        - label: This is true to the best of my knowledge
+          required: true
+        - label: I understand a maintainer may decline it if it cannot be checked
+          required: true
